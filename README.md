@@ -131,7 +131,7 @@ npm run dev
 - Mobile-first optimisation  
 - Personalised reflective prompts  
 - Enhanced privacy and encryption features  
-- Search and filtering functionality  
+- Search and filtering functionalities   
 
 ---
 
