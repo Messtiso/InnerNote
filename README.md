@@ -1,5 +1,7 @@
 # InnerNote – Transparent Mood Insights from Everyday Journaling
 
+[![CI](https://github.com/Messtiso/InnerNote/actions/workflows/ci.yml/badge.svg)](https://github.com/Messtiso/InnerNote/actions/workflows/ci.yml)
+
 A full-stack web application designed to combine reflective journaling with transparent sentiment analysis.
 
 InnerNote allows users to write journal entries, receive lightweight mood insights generated through Natural Language Processing, and review emotional trends over time in a simple and understandable way.
@@ -89,16 +91,25 @@ cd ../backend
 npm install
 ```
 
-### 5. Create a `.env` file inside the backend folder
+### 5. Configure environment variables
 
-```env
-MONGO_URI=your_mongodb_connection_string
+```bash
+cp backend/.env.example backend/.env       # then add your MongoDB Atlas connection string
+cp frontend/.env.example frontend/.env     # optional: change the API URL
 ```
+
+| Variable | Where | Purpose |
+|---|---|---|
+| `MONGO_URI` | backend | MongoDB Atlas connection string (required) |
+| `PORT` | backend | API port (default `5000`) |
+| `CLIENT_ORIGIN` | backend | Optional: restrict CORS to your frontend's URL |
+| `VITE_API_URL` | frontend | Backend URL (default `http://localhost:5000`) |
 
 ### 6. Start the backend server
 
 ```bash
-node server.js
+cd backend
+npm start          # or: npm run dev   (restarts on file changes)
 ```
 
 ### 7. Start the frontend development server
@@ -108,6 +119,50 @@ Open a second terminal:
 ```bash
 cd frontend
 npm run dev
+```
+
+---
+
+## API
+
+| Method | Endpoint | Description |
+|---|---|---|
+| `GET` | `/api/health` | Health check |
+| `POST` | `/api/analyse` | Analyse and save an entry. Body: `{ "journalText": "..." }` (1–10,000 characters) |
+| `GET` | `/api/entries` | List all entries, newest first |
+| `DELETE` | `/api/entries/:id` | Delete an entry |
+
+Invalid input returns `400`, a missing entry `404`, and database errors `500`, each with a JSON `message`.
+
+---
+
+## Testing
+
+The backend has unit tests for the sentiment analysis and integration tests for every API route, using Node's built-in test runner and Supertest. The database layer is stubbed, so no MongoDB connection is needed:
+
+```bash
+cd backend
+npm test
+```
+
+GitHub Actions runs the backend tests and the frontend lint and build on every push and pull request.
+
+---
+
+## Project Structure
+
+```
+InnerNote/
+├── backend/
+│   ├── app.js              # Express app and routes
+│   ├── server.js           # Connects to MongoDB and starts the server
+│   ├── analysis.js         # Sentiment analysis (mood, score, keywords)
+│   ├── models/
+│   │   └── JournalEntry.js # Mongoose schema
+│   └── tests/              # node:test + Supertest
+└── frontend/
+    └── src/
+        └── App.jsx         # React UI
 ```
 
 ---
@@ -129,6 +184,7 @@ npm run dev
 - Advanced mood trend visualisations  
 - More sophisticated NLP models  
 - Mobile-first optimisation  
+- Migrate to TypeScript  
 - Personalised reflective prompts  
 - Enhanced privacy and encryption features  
 - Search and filtering functionalities   
@@ -148,6 +204,6 @@ The goal of InnerNote was not to create a clinical mental health platform, but r
 
 ---
 
-## End
+## Licence
 
-Thank you for checking out InnerNote :)
+[MIT](LICENSE)
