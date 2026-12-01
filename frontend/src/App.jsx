@@ -1,29 +1,45 @@
 import { useEffect, useState } from "react";
 
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
+
+async function loadEntries() {
+  const response = await fetch(`${API_URL}/api/entries`);
+
+  if (!response.ok) {
+    throw new Error('Could not load entries');
+  }
+
+  return response.json();
+}
+
 function App() {
   const [journalText, setJournalText] = useState('');
   const [entries, setEntries] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
 
+  // Load saved entries once on first render
   useEffect(() => {
-    fetchEntries();
+    let ignore = false;
+
+    loadEntries()
+      .then((data) => {
+        if (!ignore) setEntries(data);
+      })
+      .catch((error) => {
+        console.error('Error fetching entries:', error);
+        if (!ignore) setErrorMessage('Could not load your entries. Is the backend running?');
+      });
+
+    // Ignore the result if the component unmounts before the request finishes
+    return () => {
+      ignore = true;
+    };
   }, []);
-
-  const fetchEntries = async () => {
-    try {
-      const response = await fetch('http://localhost:5000/api/entries');
-      const data = await response.json();
-
-      setEntries(data);
-    } catch (error) {
-      console.log('Error fetching entries:', error);
-    }
-  };
 
   const handleDeleteEntry = async (entryId) => {
     try {
-      const response = await fetch(`http://localhost:5000/api/entries/${entryId}`, {
+      const response = await fetch(`${API_URL}/api/entries/${entryId}`, {
         method: 'DELETE'
       });
 
@@ -31,8 +47,8 @@ function App() {
         throw new Error('Could not delete entry');
       }
 
-      setEntries(entries.filter((entry) => entry._id !== entryId));
-    } catch (error) {
+      setEntries((current) => current.filter((entry) => entry._id !== entryId));
+    } catch {
       setErrorMessage('Could not delete entry. Please try again.');
     }
   };
@@ -47,7 +63,7 @@ function App() {
     setErrorMessage('');
 
     try {
-      const response = await fetch('http://localhost:5000/api/analyse', {
+      const response = await fetch(`${API_URL}/api/analyse`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json'
@@ -64,7 +80,7 @@ function App() {
       const analysis = await response.json();
 
       const newEntry = {
-        id: analysis.id,
+        _id: analysis.id,
         text: journalText,
         createdAt: analysis.createdAt,
         mood: analysis.mood,
@@ -72,9 +88,9 @@ function App() {
         keywords: analysis.keywords
       };
 
-      setEntries([newEntry, ...entries]);
+      setEntries((current) => [newEntry, ...current]);
       setJournalText('');
-    } catch (error) {
+    } catch {
       setErrorMessage('Could not analyse your entry. Please check that the backend is running.');
     } finally {
       setIsLoading(false);
@@ -170,7 +186,7 @@ function App() {
           entries.map((entry) => (
             <article
               className={`entry-card mood-${entry.mood}`}
-              key={entry._id || entry.id}
+              key={entry._id}
             >
               <p className="entry-date">
                 {entry.createdAt || entry.date
